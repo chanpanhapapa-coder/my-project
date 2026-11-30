@@ -111,15 +111,14 @@ local noclipEnabled = false
 local lowGravityEnabled = false
 local normalGravity = workspace.Gravity
 
--- Violence District Survivor Movement States (Auto ON by default)
-local fastVaultEnabled = true
+-- Violence District Survivor Movement States (No turn-off Auto Distant)
 local noFallSlowEnabled = true
 local autoDistantEnabled = true
-local showAutoDistantRangeCircle = true
-local autoDistantMinRange = 1
-local autoDistantMaxRange = 100
+local autoDistantMinRange = 10
+local autoDistantMaxRange = 30
+local autoDistantDropDepth = 5.5
+local autoDistantRiseOffset = 3.2
 local baseWalkSpeed = 16
-local lastVaultTime = 0
 
 local hitboxExpanderEnabled = false
 local hitboxSize = 5
@@ -543,157 +542,11 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- =====================================================================
--- VIOLENCE DISTRICT: FAST VAULT, NO FALL SLOW & AUTO DISTANT (1 - 100)
+-- VIOLENCE DISTRICT: NO FALL SLOW & AUTO DISTANT (FALL INSIDE / UP OUTSIDE)
 -- =====================================================================
-local rangeCircleFolder = Instance.new("Folder")
-rangeCircleFolder.Name = "AutoDistantRangeCircle"
-rangeCircleFolder.Parent = workspace
-
-local rangeSegments = {}
-local RANGE_SEGMENTS = 48
-
-local function ensureRangeCircleSegments()
-	if #rangeSegments == RANGE_SEGMENTS then return end
-	for _, seg in ipairs(rangeSegments) do
-		if seg and seg.Parent then seg:Destroy() end
-	end
-	table.clear(rangeSegments)
-
-	for i = 1, RANGE_SEGMENTS do
-		local part = Instance.new("Part")
-		part.Name = "RangeSegment_" .. tostring(i)
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-		part.Material = Enum.Material.Neon
-		part.Color = Color3.fromRGB(0, 220, 255)
-		part.Transparency = 0.25
-		part.Parent = rangeCircleFolder
-		table.insert(rangeSegments, part)
-	end
-end
-
-local function updateRangeCircle(currentRoot, centerY, radius, visible, killerInside)
-	if not visible or not currentRoot then
-		for _, part in ipairs(rangeSegments) do
-			part.Transparency = 1
-		end
-		return
-	end
-
-	ensureRangeCircleSegments()
-
-	local center = Vector3.new(currentRoot.Position.X, centerY, currentRoot.Position.Z)
-	local step = (math.pi * 2) / RANGE_SEGMENTS
-	local segLen = math.max(2 * radius * math.sin(step / 2) * 1.05, 0.2)
-
-	for i = 1, RANGE_SEGMENTS do
-		local a1 = (i - 1) * step
-		local a2 = i * step
-		local p1 = center + Vector3.new(math.cos(a1) * radius, 0, math.sin(a1) * radius)
-		local p2 = center + Vector3.new(math.cos(a2) * radius, 0, math.sin(a2) * radius)
-		local mid = (p1 + p2) * 0.5
-		local part = rangeSegments[i]
-		if part then
-			part.Size = Vector3.new(0.22, 0.14, segLen)
-			part.CFrame = CFrame.lookAt(mid, p2)
-			part.Transparency = killerInside and 0.12 or 0.3
-			part.Color = killerInside and Color3.fromRGB(255, 85, 85) or Color3.fromRGB(0, 220, 255)
-		end
-	end
-end
-
-local function getObjectPosition(obj)
-	if not obj or not obj.Parent then return nil end
-	if obj:IsA("BasePart") then return obj.Position end
-	if obj:IsA("Model") then return obj:GetPivot().Position end
-	local part = obj:FindFirstChildWhichIsA("BasePart", true)
-	return part and part.Position or nil
-end
-
-local function findNearestVaultObstacle(currentRoot, maxDist)
-	if not currentRoot then return nil, math.huge end
-	local origin = currentRoot.Position
-	local nearestPos = nil
-	local bestDist = maxDist or 7.5
-
-	for obj in pairs(Cached.Windows) do
-		local pos = getObjectPosition(obj)
-		if pos then
-			local d = (pos - origin).Magnitude
-			if d <= bestDist then
-				bestDist = d
-				nearestPos = pos
-			end
-		end
-	end
-
-	for obj in pairs(Cached.Pallets) do
-		local pos = getObjectPosition(obj)
-		if pos then
-			local d = (pos - origin).Magnitude
-			if d <= bestDist then
-				bestDist = d
-				nearestPos = pos
-			end
-		end
-	end
-
-	return nearestPos, bestDist
-end
-
-local function performFastVault(currentRoot, currentHum, obsPos)
-	if not fastVaultEnabled or flying then return end
-	if not currentRoot or not currentHum then return end
-	local now = tick()
-	if now - lastVaultTime < 0.22 then return end
-
-	local state = currentHum:GetState()
-	local activeClimbOrVault =
-		state == Enum.HumanoidStateType.Climbing
-		or state == Enum.HumanoidStateType.Jumping
-		or state == Enum.HumanoidStateType.Freefall
-		or currentHum.PlatformStand
-
-	if not activeClimbOrVault then return end
-
-	lastVaultTime = now
-
-	-- Direction through the window/pallet or along player's look/move direction
-	local dir
-	if obsPos then
-		local toObs = obsPos - currentRoot.Position
-		local flatObs = Vector3.new(toObs.X, 0, toObs.Z)
-		if flatObs.Magnitude > 0.25 then
-			dir = flatObs.Unit
-		end
-	end
-	if not dir then
-		local look = currentRoot.CFrame.LookVector
-		local flatLook = Vector3.new(look.X, 0, look.Z)
-		if flatLook.Magnitude > 0.01 then
-			dir = flatLook.Unit
-		else
-			local move = currentHum.MoveDirection
-			local flatMove = Vector3.new(move.X, 0, move.Z)
-			if flatMove.Magnitude > 0.01 then
-				dir = flatMove.Unit
-			end
-		end
-	end
-
-	if dir then
-		local vaultSpeed = math.max(currentHum.WalkSpeed * 1.55, 26)
-		currentHum:Move(dir, false)
-		currentRoot.AssemblyLinearVelocity = Vector3.new(
-			dir.X * vaultSpeed,
-			math.max(currentRoot.AssemblyLinearVelocity.Y, 8),
-			dir.Z * vaultSpeed
-		)
-	end
-end
+local isUndergroundByAutoDistant = false
+local savedGroundY = nil
+local savedCanCollide = {}
 
 local function getNearestKillerInRange(currentRoot, minRange, maxRange)
 	if not currentRoot then return nil, math.huge end
@@ -721,39 +574,79 @@ end
 local function findGroundYAt(pos)
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	local ignoreList = {rangeCircleFolder}
+	local ignoreList = {}
 	if character then table.insert(ignoreList, character) end
 	if LP.Character then table.insert(ignoreList, LP.Character) end
 	rayParams.FilterDescendantsInstances = ignoreList
 	rayParams.IgnoreWater = true
 
-	local origin = Vector3.new(pos.X, pos.Y + 6, pos.Z)
-	local result = workspace:Raycast(origin, Vector3.new(0, -24, 0), rayParams)
+	local origin = Vector3.new(pos.X, pos.Y + 12, pos.Z)
+	local result = workspace:Raycast(origin, Vector3.new(0, -45, 0), rayParams)
 	if result then
 		return result.Position.Y
 	end
 	return nil
 end
 
-local function isSafeGroundAhead(originPos, dir, distance)
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	local ignoreList = {rangeCircleFolder}
-	if character then table.insert(ignoreList, character) end
-	if LP.Character then table.insert(ignoreList, LP.Character) end
-	rayParams.FilterDescendantsInstances = ignoreList
-	rayParams.IgnoreWater = true
+local function setCharacterCollision(char, canCollide)
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if not canCollide then
+				if savedCanCollide[part] == nil then
+					savedCanCollide[part] = part.CanCollide
+				end
+				part.CanCollide = false
+			else
+				if noclipEnabled then
+					part.CanCollide = false
+				elseif savedCanCollide[part] ~= nil then
+					part.CanCollide = savedCanCollide[part]
+				else
+					part.CanCollide = true
+				end
+			end
+		end
+	end
+	if canCollide then
+		table.clear(savedCanCollide)
+	end
+end
 
-	local probe = originPos + dir * distance
-	local result = workspace:Raycast(probe + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), rayParams)
-	return result ~= nil
+local function pullCharacterUnderground(currentRoot, currentHum)
+	local groundY = findGroundYAt(currentRoot.Position)
+	if groundY then
+		savedGroundY = groundY
+	end
+	local targetY = (savedGroundY or currentRoot.Position.Y) - autoDistantDropDepth
+	isUndergroundByAutoDistant = true
+	setCharacterCollision(character, false)
+	currentHum.PlatformStand = false
+	currentRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+	local _, yRot, zRot = currentRoot.CFrame:ToEulerAnglesXYZ()
+	currentRoot.CFrame = CFrame.new(currentRoot.Position.X, targetY, currentRoot.Position.Z) * CFrame.Angles(0, yRot, zRot)
+end
+
+local function bringCharacterAboveGround(currentRoot, currentHum)
+	if not isUndergroundByAutoDistant then return end
+	local groundY = findGroundYAt(currentRoot.Position) or savedGroundY or (currentRoot.Position.Y + autoDistantDropDepth)
+	local targetY = groundY + autoDistantRiseOffset
+	isUndergroundByAutoDistant = false
+	savedGroundY = nil
+	setCharacterCollision(character, true)
+	currentHum.PlatformStand = false
+	currentRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+	local _, yRot, zRot = currentRoot.CFrame:ToEulerAnglesXYZ()
+	currentRoot.CFrame = CFrame.new(currentRoot.Position.X, targetY, currentRoot.Position.Z) * CFrame.Angles(0, yRot, zRot)
 end
 
 RunService.Heartbeat:Connect(function()
 	local currentRoot = getRoot()
 	local currentHum = humanoid or (character and character:FindFirstChildOfClass("Humanoid"))
 	if not currentRoot or not currentHum or currentHum.Health <= 0 then
-		updateRangeCircle(nil, 0, autoDistantMaxRange, false, false)
+		isUndergroundByAutoDistant = false
+		savedGroundY = nil
+		table.clear(savedCanCollide)
 		return
 	end
 
@@ -762,7 +655,7 @@ RunService.Heartbeat:Connect(function()
 	end
 
 	-- No Fall Slowdown (Auto ON)
-	if noFallSlowEnabled and not flying then
+	if noFallSlowEnabled and not flying and not isUndergroundByAutoDistant then
 		local state = currentHum:GetState()
 		if state == Enum.HumanoidStateType.Landed or state == Enum.HumanoidStateType.Running then
 			if currentHum.WalkSpeed < baseWalkSpeed then
@@ -771,42 +664,17 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 
-	-- Fast Vault when climbing/vaulting on Window or Pallet (Auto ON)
-	if fastVaultEnabled and not flying then
-		local obsPos = findNearestVaultObstacle(currentRoot, 7.5)
-		local state = currentHum:GetState()
-		if obsPos or state == Enum.HumanoidStateType.Climbing then
-			performFastVault(currentRoot, currentHum, obsPos)
-		end
-	end
-
-	-- Auto Distant when Killer comes within 1 - 100 studs (no automatic fall-down)
-	local killerInside = false
+	-- Auto Distant: fall inside ground when Killer is inside range, rise back outside ground when outside range
 	if autoDistantEnabled and not flying then
 		local killerRoot, dist = getNearestKillerInRange(currentRoot, autoDistantMinRange, autoDistantMaxRange)
 		if killerRoot and dist <= autoDistantMaxRange then
-			killerInside = true
-			local away = currentRoot.Position - killerRoot.Position
-			local flatAway = Vector3.new(away.X, 0, away.Z)
-			if flatAway.Magnitude > 0.01 then
-				flatAway = flatAway.Unit
-				if isSafeGroundAhead(currentRoot.Position, flatAway, 4.5) then
-					local span = math.max(autoDistantMaxRange - autoDistantMinRange, 1)
-					local closeness = math.clamp((autoDistantMaxRange - dist) / span, 0.35, 1)
-					local escapeSpeed = math.max(currentHum.WalkSpeed, baseWalkSpeed) * (1.18 + 0.25 * closeness)
-					currentHum:Move(flatAway, false)
-					currentRoot.AssemblyLinearVelocity = Vector3.new(
-						flatAway.X * escapeSpeed,
-						currentRoot.AssemblyLinearVelocity.Y,
-						flatAway.Z * escapeSpeed
-					)
-				end
-			end
+			pullCharacterUnderground(currentRoot, currentHum)
+		else
+			bringCharacterAboveGround(currentRoot, currentHum)
 		end
+	else
+		bringCharacterAboveGround(currentRoot, currentHum)
 	end
-
-	local ringY = findGroundYAt(currentRoot.Position) or (currentRoot.Position.Y - 2.8)
-	updateRangeCircle(currentRoot, ringY + 0.08, autoDistantMaxRange, autoDistantEnabled and showAutoDistantRangeCircle, killerInside)
 end)
 
 -- =====================================================================
@@ -972,12 +840,15 @@ local function setupCharacter(char)
 	character = char
 	humanoid = char:WaitForChild("Humanoid")
 	root = char:WaitForChild("HumanoidRootPart")
+	isUndergroundByAutoDistant = false
+	savedGroundY = nil
+	table.clear(savedCanCollide)
 	if humanoid and humanoid.WalkSpeed > 0 then
 		baseWalkSpeed = humanoid.WalkSpeed
 	end
 	if humanoid then
 		humanoid.StateChanged:Connect(function(_, newState)
-			if noFallSlowEnabled and newState == Enum.HumanoidStateType.Landed and humanoid and not flying then
+			if noFallSlowEnabled and newState == Enum.HumanoidStateType.Landed and humanoid and not flying and not isUndergroundByAutoDistant then
 				if humanoid.WalkSpeed < baseWalkSpeed then
 					humanoid.WalkSpeed = baseWalkSpeed
 				end
@@ -1031,28 +902,19 @@ end)
 -- =====================================================================
 Main:CreateSection("Movement & Physics")
 Main:CreateToggle({
-	Name = "Fast Vault (Window & Pallet)",
-	CurrentValue = true,
-	Flag = "FastVaultToggle",
-	Callback = function(value)
-		fastVaultEnabled = value
-	end
-})
-
-Main:CreateToggle({
 	Name = "No Fall Slowdown",
 	CurrentValue = true,
 	Flag = "NoFallSlowToggle",
 	Callback = function(value)
 		noFallSlowEnabled = value
-		if value and humanoid and not flying and humanoid.WalkSpeed < baseWalkSpeed then
+		if value and humanoid and not flying and not isUndergroundByAutoDistant and humanoid.WalkSpeed < baseWalkSpeed then
 			humanoid.WalkSpeed = baseWalkSpeed
 		end
 	end
 })
 
 Main:CreateToggle({
-	Name = "Auto Distant (Killer 1 - 100 Studs)",
+	Name = "Auto Distant (Killer 10 - 30 Studs)",
 	CurrentValue = true,
 	Flag = "AutoDistantToggle",
 	Callback = function(value)
@@ -1060,24 +922,39 @@ Main:CreateToggle({
 	end
 })
 
-Main:CreateToggle({
-	Name = "Show Auto Distant Range Circle",
-	CurrentValue = true,
-	Flag = "ShowAutoDistantRangeCircleToggle",
+Main:CreateSlider({
+	Name = "Auto Distant Trigger Range",
+	Range = {10, 30},
+	Increment = 1,
+	Suffix = " studs",
+	CurrentValue = 30,
+	Flag = "AutoDistantRangeSlider",
 	Callback = function(value)
-		showAutoDistantRangeCircle = value
+		autoDistantMaxRange = math.clamp(value, autoDistantMinRange, 30)
 	end
 })
 
 Main:CreateSlider({
-	Name = "Auto Distant Trigger Range",
-	Range = {1, 100},
-	Increment = 1,
+	Name = "Auto Distant Drop Depth",
+	Range = {1, 15},
+	Increment = 0.5,
 	Suffix = " studs",
-	CurrentValue = 100,
-	Flag = "AutoDistantRangeSlider",
+	CurrentValue = 5.5,
+	Flag = "AutoDistantDropDepthSlider",
 	Callback = function(value)
-		autoDistantMaxRange = math.clamp(value, autoDistantMinRange, 100)
+		autoDistantDropDepth = value
+	end
+})
+
+Main:CreateSlider({
+	Name = "Auto Distant Rise Offset",
+	Range = {1, 10},
+	Increment = 0.2,
+	Suffix = " studs",
+	CurrentValue = 3.2,
+	Flag = "AutoDistantRiseOffsetSlider",
+	Callback = function(value)
+		autoDistantRiseOffset = value
 	end
 })
 
