@@ -88,7 +88,16 @@ local Window = Rayfield:CreateWindow({
 		FolderName = "IzttNickHub",
 		FileName = "Config"
 	},
-	KeySystem = false,
+	KeySystem = true,
+	KeySettings = {
+		Title = "IZ | Key System",
+		Subtitle = "Access Verification",
+		Note = "Enter the key to load IZ Hub.",
+		FileName = "IZ_Key",
+		SaveKey = false,
+		GrabKeyFromSite = false,
+		Key = {"HELLOWORLD"}
+	},
 	Keybind = "K"
 })
 
