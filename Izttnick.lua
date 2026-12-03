@@ -1,7 +1,100 @@
--- IzttNick Hub | Rayfield Edition (Violence District)
--- Press 'K' to Open / Close UI | 'Y' to Toggle Camera FOV | 'P' to Toggle Fullbright | 'Q' Closest Gen | 'G' Cycle All Gens
+-- IZ | Violence District
+-- Execution key: HELLOWORLD
+
+local KEY_REQUIRED = "HELLOWORLD"
+local keyAuthorized = false
 
 local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+
+local keyGui = Instance.new("ScreenGui")
+keyGui.Name = "IZKeyGate"
+keyGui.ResetOnSpawn = false
+keyGui.IgnoreGuiInset = true
+keyGui.DisplayOrder = 999999
+
+local parentGui = CoreGui
+pcall(function()
+    if gethui then parentGui = gethui() end
+end)
+keyGui.Parent = parentGui
+
+local frame = Instance.new("Frame")
+frame.Name = "KeyFrame"
+frame.Size = UDim2.fromOffset(320, 180)
+frame.Position = UDim2.new(0.5, -160, 0.5, -90)
+frame.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+frame.BorderSizePixel = 0
+frame.Parent = keyGui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 42)
+title.Position = UDim2.fromOffset(10, 10)
+title.BackgroundTransparency = 1
+title.Text = "IZ | ENTER EXECUTION KEY"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 18
+title.Font = Enum.Font.GothamBold
+title.Parent = frame
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(1, -40, 0, 38)
+keyBox.Position = UDim2.fromOffset(20, 62)
+keyBox.BackgroundColor3 = Color3.fromRGB(42, 42, 54)
+keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyBox.PlaceholderText = "Enter key..."
+keyBox.PlaceholderColor3 = Color3.fromRGB(170, 170, 180)
+keyBox.Text = ""
+keyBox.TextSize = 16
+keyBox.Font = Enum.Font.Gotham
+keyBox.ClearTextOnFocus = false
+keyBox.Parent = frame
+Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0, 8)
+
+local submit = Instance.new("TextButton")
+submit.Size = UDim2.new(1, -40, 0, 34)
+submit.Position = UDim2.fromOffset(20, 110)
+submit.BackgroundColor3 = Color3.fromRGB(130, 55, 220)
+submit.TextColor3 = Color3.fromRGB(255, 255, 255)
+submit.Text = "UNLOCK"
+submit.TextSize = 15
+submit.Font = Enum.Font.GothamBold
+submit.Parent = frame
+Instance.new("UICorner", submit).CornerRadius = UDim.new(0, 8)
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -20, 0, 22)
+status.Position = UDim2.fromOffset(10, 148)
+status.BackgroundTransparency = 1
+status.Text = "Key required to run IZ"
+status.TextColor3 = Color3.fromRGB(190, 190, 200)
+status.TextSize = 12
+status.Font = Enum.Font.Gotham
+status.Parent = frame
+
+local function tryKey()
+    if keyBox.Text == KEY_REQUIRED then
+        keyAuthorized = true
+        keyGui:Destroy()
+    else
+        status.Text = "Wrong key. Try again."
+        status.TextColor3 = Color3.fromRGB(255, 90, 90)
+        keyBox.Text = ""
+    end
+end
+
+submit.MouseButton1Click:Connect(tryKey)
+keyBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then tryKey() end
+end)
+
+repeat task.wait() until keyAuthorized
+
+-- IZ | Rayfield Edition (Violence District)
+-- Press K to open/close UI | Y = Camera FOV | P = Fullbright
+
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
@@ -15,19 +108,19 @@ local LP = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
 -- Prevent accidental duplicate execution from creating many loops/UI copies.
-if getgenv and getgenv().IzttNickHubRunning then
-	warn("[IzttNick Hub] Already running. Execute only once.")
+if getgenv and getgenv().IZHubRunning then
+	warn("[IZ] Already running. Execute only once.")
 	return
 end
 if getgenv then
-	getgenv().IzttNickHubRunning = true
+	getgenv().IZHubRunning = true
 end
 
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
 
 local function Notify(title, content, duration)
 	Rayfield:Notify({
-		Title = title or "IzttNick Hub",
+		Title = title or "IZ",
 		Content = content or "",
 		Duration = duration or 3,
 		Image = 4483362458
@@ -37,13 +130,11 @@ end
 -- =====================================================================
 -- CONFIGURATION & WAYPOINTS SAVE / LOAD
 -- =====================================================================
-local WAYPOINTS_FILE = "IzttNickHub_Waypoints.json"
+local WAYPOINTS_FILE = "IZHub_Waypoints.json"
 
 local keybinds = {
 	Fly = Enum.KeyCode.T,
 	Noclip = Enum.KeyCode.N,
-	ClosestGen = Enum.KeyCode.Q,
-	CycleAllGens = Enum.KeyCode.G
 }
 
 local savedWaypoints = {}
@@ -81,12 +172,12 @@ loadWaypoints()
 -- CREATE RAYFIELD WINDOW & TABS
 -- =====================================================================
 local Window = Rayfield:CreateWindow({
-	Name = "IzttNick Hub | Rayfield",
-	LoadingTitle = "IzttNick Hub",
+	Name = "IZ | Rayfield",
+	LoadingTitle = "IZ",
 	LoadingSubtitle = "Crafted for Performance",
 	ConfigurationSaving = {
 		Enabled = true,
-		FolderName = "IzttNickHub",
+		FolderName = "IZHub",
 		FileName = "Config"
 	},
 	KeySystem = false,
@@ -113,14 +204,12 @@ local infJumpEnabled = false
 local lowGravityEnabled = false
 local normalGravity = workspace.Gravity
 
--- Violence District Survivor Movement States (Auto Distant Range 1 - 100)
-local noFallSlowEnabled = true
-local autoDistantEnabled = true
-local autoDistantMinRange = 1
-local autoDistantMaxRange = 30
-local autoDistantDropDepth = 5.5
-local autoDistantRiseOffset = 3.2
-local baseWalkSpeed = 16
+-- Violence District Survivor Movement States
+local alwaysFastVaultEnabled = true
+local fastVaultRange = 7
+local fastVaultJumpPower = 48
+local fastVaultAnimSpeed = 2.5
+local vaultJumpCooldown = 0
 
 local hitboxExpanderEnabled = false
 local hitboxSize = 5
@@ -195,6 +284,9 @@ local ESP = {
 	Window = true,
 	Vault = true,
 	Zombie = true,
+	ZombieSPC = true,
+	NPCZombie = true,
+	BearTrap = true,
 	Gate = true,
 	Distance = 1000
 }
@@ -215,8 +307,11 @@ local TeamColors = {
 local GeneratorColor = Color3.fromRGB(60, 255, 120)
 local PalletColor = Color3.fromRGB(255, 235, 0)
 local WindowColor = Color3.fromRGB(255, 145, 0)
-local VaultColor = Color3.fromRGB(0, 210, 255)
+local VaultColor = Color3.fromRGB(255, 235, 0)
 local ZombieColor = Color3.fromRGB(45, 235, 110)
+local ZombieSPCColor = Color3.fromRGB(180, 80, 255)
+local NPCZombieColor = Color3.fromRGB(180, 80, 255)
+local BearTrapColor = Color3.fromRGB(255, 80, 35)
 local GateColor = Color3.fromRGB(45, 235, 110)
 
 local function getRoot()
@@ -236,6 +331,9 @@ local Cached = {
 	Pallets = {},
 	Vaults = {},
 	Zombies = {},
+	ZombieSPC = {},
+	NPCZombies = {},
+	BearTraps = {},
 	Gates = {}
 }
 
@@ -293,31 +391,6 @@ local function isGeneratorCompleted(gen)
 	return (num ~= nil and num >= 100)
 end
 
-local function getGeneratorEntries()
-	local list = {}
-	local map = {}
-	local currentRoot = getRoot()
-	local index = 0
-
-	for gen in pairs(Cached.Generators) do
-		if gen and gen.Parent then
-			index += 1
-			local cf = getObjectCFrame(gen)
-			local distText = ""
-			if cf and currentRoot then
-				distText = string.format(" [%d studs]", math.floor((cf.Position - currentRoot.Position).Magnitude))
-			end
-			local label = string.format("Gen #%d%s", index, distText)
-			table.insert(list, label)
-			map[label] = gen
-		end
-	end
-
-	if #list == 0 then
-		table.insert(list, "No Generators Found")
-	end
-	return list, map
-end
 
 local function movePlayerCharacterTo(targetPlayer, targetCF)
 	local targetChar = targetPlayer and targetPlayer.Character
@@ -346,6 +419,34 @@ local function removeESP(obj)
 	end
 end
 
+local function removeVaultBillboard(obj)
+	if not obj then return end
+	local bb = obj:FindFirstChild("VaultESP")
+	if bb then
+		bb:Destroy()
+	end
+end
+
+local function createVaultBillboard(text, color)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "VaultESP"
+	billboard.Size = UDim2.new(0, 100, 0, 26)
+	billboard.StudsOffset = Vector3.new(0, 2, 0)
+	billboard.AlwaysOnTop = true
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 13
+	label.Parent = billboard
+
+	return billboard
+end
+
 local function createESP(obj, color)
 	if not obj then return end
 
@@ -368,6 +469,7 @@ local function createESP(obj, color)
 	obj.AncestryChanged:Connect(function(_, parent)
 		if not parent then
 			removeESP(obj)
+			removeVaultBillboard(obj)
 		end
 	end)
 end
@@ -451,6 +553,36 @@ local function UpdateGenerator(generator, currentRoot)
 	ApplyGenHighlight(generator, GeneratorColor)
 end
 
+local function updateVaultESP(obj, currentRoot)
+	if not obj or not obj.Parent or not currentRoot then
+		removeVaultBillboard(obj)
+		return
+	end
+
+	local pos
+	if obj:IsA("Model") then
+		pos = obj:GetPivot().Position
+	elseif obj:IsA("BasePart") then
+		pos = obj.Position
+	else
+		local part = obj:FindFirstChildWhichIsA("BasePart", true)
+		if part then pos = part.Position end
+	end
+
+	if not pos then
+		removeVaultBillboard(obj)
+		return
+	end
+
+	local distance = (pos - currentRoot.Position).Magnitude
+	if ESP.Vault and distance <= ESP.Distance then
+		createESP(obj, VaultColor)
+	else
+		removeESP(obj)
+	end
+	removeVaultBillboard(obj)
+end
+
 local function UpdateMapESP(obj, currentRoot)
 	if not obj or not currentRoot then return end
 
@@ -482,14 +614,6 @@ local function UpdateMapESP(obj, currentRoot)
 		end
 	end
 
-	if string.find(lowerName, "vault", 1, true) then
-		if ESP.Vault and distance <= ESP.Distance then
-			createESP(obj, VaultColor)
-		else
-			removeESP(obj)
-		end
-	end
-
 	if string.find(lowerName, "zombie", 1, true) then
 		if ESP.Zombie and distance <= ESP.Distance then
 			createESP(obj, ZombieColor)
@@ -504,6 +628,23 @@ local function UpdateMapESP(obj, currentRoot)
 		else
 			removeESP(obj)
 		end
+	end
+end
+
+local function UpdateSpecialObjectESP(obj, currentRoot, enabled, color)
+	if not obj or not currentRoot then return end
+	local pos
+	if obj:IsA("Model") then
+		pos = obj:GetPivot().Position
+	elseif obj:IsA("BasePart") then
+		pos = obj.Position
+	end
+	if not pos then return end
+	local distance = (pos - currentRoot.Position).Magnitude
+	if enabled and distance <= ESP.Distance then
+		createESP(obj, color)
+	else
+		removeESP(obj)
 	end
 end
 
@@ -606,6 +747,14 @@ local function cacheObject(obj)
 		local lowerName = string.lower(obj.Name)
 		if string.find(lowerName, "vault", 1, true) then
 			Cached.Vaults[obj] = true
+		elseif string.find(lowerName, "beartrap", 1, true)
+			or string.find(lowerName, "bear_trap", 1, true)
+			or string.find(lowerName, "bear trap", 1, true) then
+			Cached.BearTraps[obj] = true
+		elseif string.find(lowerName, "zombie", 1, true) and string.find(lowerName, "npc", 1, true) then
+			Cached.NPCZombies[obj] = true
+		elseif string.find(lowerName, "zombie", 1, true) and string.find(lowerName, "spc", 1, true) then
+			Cached.ZombieSPC[obj] = true
 		elseif string.find(lowerName, "zombie", 1, true) then
 			Cached.Zombies[obj] = true
 		elseif string.find(lowerName, "gate", 1, true) or string.find(lowerName, "exit", 1, true) then
@@ -620,8 +769,12 @@ local function removeCache(obj)
 	Cached.Pallets[obj] = nil
 	Cached.Vaults[obj] = nil
 	Cached.Zombies[obj] = nil
+	Cached.ZombieSPC[obj] = nil
+	Cached.NPCZombies[obj] = nil
+	Cached.BearTraps[obj] = nil
 	Cached.Gates[obj] = nil
 	removeESP(obj)
+	removeVaultBillboard(obj)
 end
 
 for _, obj in ipairs(workspace:GetDescendants()) do
@@ -675,146 +828,133 @@ RunService.RenderStepped:Connect(function()
 
 		for obj in pairs(Cached.Windows) do UpdateMapESP(obj, currentRoot) end
 		for obj in pairs(Cached.Pallets) do UpdateMapESP(obj, currentRoot) end
-		for obj in pairs(Cached.Vaults) do UpdateMapESP(obj, currentRoot) end
+		for obj in pairs(Cached.Vaults) do updateVaultESP(obj, currentRoot) end
 		for obj in pairs(Cached.Zombies) do UpdateMapESP(obj, currentRoot) end
+		for obj in pairs(Cached.ZombieSPC) do
+			UpdateSpecialObjectESP(obj, currentRoot, ESP.ZombieSPC, ZombieSPCColor)
+		end
+		for obj in pairs(Cached.NPCZombies) do
+			UpdateSpecialObjectESP(obj, currentRoot, ESP.NPCZombie, NPCZombieColor)
+		end
+		for obj in pairs(Cached.BearTraps) do
+			UpdateSpecialObjectESP(obj, currentRoot, ESP.BearTrap, BearTrapColor)
+		end
 		for obj in pairs(Cached.Gates) do UpdateMapESP(obj, currentRoot) end
 	end
 end)
 
 -- =====================================================================
--- VIOLENCE DISTRICT: NO FALL SLOW & AUTO DISTANT (FALL INSIDE / UP OUTSIDE)
+-- VIOLENCE DISTRICT: ALWAYS FAST VAULT (JUMP ON VAULT)
 -- =====================================================================
-local isUndergroundByAutoDistant = false
-local savedGroundY = nil
-local savedCanCollide = {}
 
-local function getNearestKillerInRange(currentRoot, minRange, maxRange)
-	if not currentRoot then return nil, math.huge end
-	local nearestKillerRoot = nil
-	local bestDist = math.huge
+local function getNearestVaultOrWindow(currentRoot, maxDist)
+	if not currentRoot then return nil, nil, math.huge end
+	local closestObj, closestCF = nil, nil
+	local bestDist = maxDist or fastVaultRange
 
-	for _, player in ipairs(Players:GetPlayers()) do
-		if player ~= LP and player.Team and player.Team.Name == "Killer" then
-			local kChar = player.Character
-			local kHum = kChar and kChar:FindFirstChildOfClass("Humanoid")
-			local kRoot = kChar and kChar:FindFirstChild("HumanoidRootPart")
-			if kHum and kHum.Health > 0 and kRoot then
-				local dist = (kRoot.Position - currentRoot.Position).Magnitude
-				if dist >= minRange and dist <= maxRange and dist < bestDist then
-					bestDist = dist
-					nearestKillerRoot = kRoot
+	local function scan(col)
+		for obj in pairs(col) do
+			if obj and obj.Parent then
+				local cf = getObjectCFrame(obj)
+				if cf then
+					local d = (cf.Position - currentRoot.Position).Magnitude
+					if d <= bestDist then
+						bestDist = d
+						closestObj = obj
+						closestCF = cf
+					end
 				end
 			end
 		end
 	end
 
-	return nearestKillerRoot, bestDist
+	scan(Cached.Vaults)
+	scan(Cached.Windows)
+
+	return closestObj, closestCF, bestDist
 end
 
-local function findGroundYAt(pos)
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	local ignoreList = {}
-	if character then table.insert(ignoreList, character) end
-	if LP.Character then table.insert(ignoreList, LP.Character) end
-	rayParams.FilterDescendantsInstances = ignoreList
-	rayParams.IgnoreWater = true
-
-	local origin = Vector3.new(pos.X, pos.Y + 12, pos.Z)
-	local result = workspace:Raycast(origin, Vector3.new(0, -45, 0), rayParams)
-	if result then
-		return result.Position.Y
-	end
-	return nil
-end
-
-local function setCharacterCollision(char, canCollide)
+local function speedUpVaultAnimations(char)
 	if not char then return end
-	for _, part in ipairs(char:GetDescendants()) do
-		if part:IsA("BasePart") then
-			if not canCollide then
-				if savedCanCollide[part] == nil then
-					savedCanCollide[part] = part.CanCollide
-				end
-				part.CanCollide = false
-			else
-				if noclipEnabled then
-					part.CanCollide = false
-				elseif savedCanCollide[part] ~= nil then
-					part.CanCollide = savedCanCollide[part]
-				else
-					part.CanCollide = true
-				end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if not animator then return end
+
+	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+		local animName = string.lower(tostring(track.Name))
+		if string.find(animName, "climb", 1, true)
+			or string.find(animName, "vault", 1, true)
+			or string.find(animName, "window", 1, true)
+			or string.find(animName, "ledge", 1, true)
+			or string.find(animName, "hop", 1, true)
+			or string.find(animName, "jump", 1, true) then
+			if track.Speed < fastVaultAnimSpeed then
+				pcall(function()
+					track:AdjustSpeed(fastVaultAnimSpeed)
+				end)
 			end
 		end
 	end
-	if canCollide then
-		table.clear(savedCanCollide)
-	end
 end
 
-local function pullCharacterUnderground(currentRoot, currentHum)
-	local groundY = findGroundYAt(currentRoot.Position)
-	if groundY then
-		savedGroundY = groundY
-	end
-	local targetY = (savedGroundY or currentRoot.Position.Y) - autoDistantDropDepth
-	isUndergroundByAutoDistant = true
-	setCharacterCollision(character, false)
-	currentHum.PlatformStand = false
-	currentRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-	local _, yRot, zRot = currentRoot.CFrame:ToEulerAnglesXYZ()
-	currentRoot.CFrame = CFrame.new(currentRoot.Position.X, targetY, currentRoot.Position.Z) * CFrame.Angles(0, yRot, zRot)
-end
+-- Fast vault is triggered by the player's Space key (not an automatic jump).
+UIS.InputBegan:Connect(function(input, processed)
+	if processed or input.KeyCode ~= Enum.KeyCode.Space then return end
+	if not alwaysFastVaultEnabled or flying then return end
 
-local function bringCharacterAboveGround(currentRoot, currentHum)
-	if not isUndergroundByAutoDistant then return end
-	local groundY = findGroundYAt(currentRoot.Position) or savedGroundY or (currentRoot.Position.Y + autoDistantDropDepth)
-	local targetY = groundY + autoDistantRiseOffset
-	isUndergroundByAutoDistant = false
-	savedGroundY = nil
-	setCharacterCollision(character, true)
-	currentHum.PlatformStand = false
-	currentRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-	local _, yRot, zRot = currentRoot.CFrame:ToEulerAnglesXYZ()
-	currentRoot.CFrame = CFrame.new(currentRoot.Position.X, targetY, currentRoot.Position.Z) * CFrame.Angles(0, yRot, zRot)
-end
+	local currentRoot = getRoot()
+	local currentHum = humanoid or (character and character:FindFirstChildOfClass("Humanoid"))
+	if not currentRoot or not currentHum or currentHum.Health <= 0 then return end
+	if vaultJumpCooldown > 0 then return end
 
-RunService.Heartbeat:Connect(function()
+	local vaultObj, vaultCF = getNearestVaultOrWindow(currentRoot, fastVaultRange)
+	if not vaultObj or not vaultCF then return end
+
+	local flatToVault = Vector3.new(
+		vaultCF.Position.X - currentRoot.Position.X,
+		0,
+		vaultCF.Position.Z - currentRoot.Position.Z
+	)
+	local moveDir = currentHum.MoveDirection
+	if moveDir.Magnitude <= 0.1 or flatToVault.Magnitude <= 0.05 then return end
+	if moveDir.Unit:Dot(flatToVault.Unit) <= 0.3 then return end
+
+	vaultJumpCooldown = 0.32
+	currentHum:ChangeState(Enum.HumanoidStateType.Jumping)
+	local velocity = currentRoot.AssemblyLinearVelocity
+	currentRoot.AssemblyLinearVelocity = Vector3.new(
+		velocity.X,
+		math.max(velocity.Y, fastVaultJumpPower),
+		velocity.Z
+	)
+	task.defer(function()
+		speedUpVaultAnimations(character or LP.Character)
+	end)
+end)
+
+
+
+
+
+
+RunService.Heartbeat:Connect(function(dt)
 	local currentRoot = getRoot()
 	local currentHum = humanoid or (character and character:FindFirstChildOfClass("Humanoid"))
 	if not currentRoot or not currentHum or currentHum.Health <= 0 then
-		isUndergroundByAutoDistant = false
-		savedGroundY = nil
-		table.clear(savedCanCollide)
 		return
 	end
 
-	if currentHum.WalkSpeed >= 12 and currentHum.WalkSpeed <= 32 then
-		baseWalkSpeed = currentHum.WalkSpeed
+	if vaultJumpCooldown > 0 then
+		vaultJumpCooldown = math.max(0, vaultJumpCooldown - dt)
 	end
 
-	-- No Fall Slowdown (Auto ON)
-	if noFallSlowEnabled and not flying and not isUndergroundByAutoDistant then
-		local state = currentHum:GetState()
-		if state == Enum.HumanoidStateType.Landed or state == Enum.HumanoidStateType.Running then
-			if currentHum.WalkSpeed < baseWalkSpeed then
-				currentHum.WalkSpeed = baseWalkSpeed
-			end
-		end
+	-- Continuously force active climb/vault tracks to the configured fast speed.
+	-- This also catches animations that start after the player begins climbing.
+	if alwaysFastVaultEnabled and not flying then
+		speedUpVaultAnimations(character or LP.Character)
 	end
 
-	-- Auto Distant: fall inside ground when Killer is inside range, rise back outside ground when outside range
-	if autoDistantEnabled and not flying then
-		local killerRoot, dist = getNearestKillerInRange(currentRoot, autoDistantMinRange, autoDistantMaxRange)
-		if killerRoot and dist <= autoDistantMaxRange then
-			pullCharacterUnderground(currentRoot, currentHum)
-		else
-			bringCharacterAboveGround(currentRoot, currentHum)
-		end
-	else
-		bringCharacterAboveGround(currentRoot, currentHum)
-	end
+
 end)
 
 -- =====================================================================
@@ -1073,21 +1213,7 @@ local function setupCharacter(char)
 	character = char
 	humanoid = char:WaitForChild("Humanoid")
 	root = char:WaitForChild("HumanoidRootPart")
-	isUndergroundByAutoDistant = false
-	savedGroundY = nil
-	table.clear(savedCanCollide)
-	if humanoid and humanoid.WalkSpeed > 0 then
-		baseWalkSpeed = humanoid.WalkSpeed
-	end
-	if humanoid then
-		humanoid.StateChanged:Connect(function(_, newState)
-			if noFallSlowEnabled and newState == Enum.HumanoidStateType.Landed and humanoid and not flying and not isUndergroundByAutoDistant then
-				if humanoid.WalkSpeed < baseWalkSpeed then
-					humanoid.WalkSpeed = baseWalkSpeed
-				end
-			end
-		end)
-	end
+	vaultJumpCooldown = 0
 end
 
 if LP.Character then
@@ -1142,6 +1268,27 @@ end)
 -- =====================================================================
 Main:CreateSection("Movement & Physics")
 Main:CreateToggle({
+	Name = "Always Fast Vault (Jump on Vault)",
+	CurrentValue = true,
+	Flag = "AlwaysFastVaultToggle",
+	Callback = function(value)
+		alwaysFastVaultEnabled = value
+	end
+})
+
+Main:CreateSlider({
+	Name = "Fast Vault Trigger Range",
+	Range = {3, 15},
+	Increment = 0.5,
+	Suffix = " studs",
+	CurrentValue = 7,
+	Flag = "FastVaultRangeSlider",
+	Callback = function(value)
+		fastVaultRange = value
+	end
+})
+
+Main:CreateToggle({
 	Name = "Infinite Jump",
 	CurrentValue = false,
 	Flag = "InfJumpToggle",
@@ -1150,62 +1297,7 @@ Main:CreateToggle({
 	end
 })
 
-Main:CreateToggle({
-	Name = "No Fall Slowdown",
-	CurrentValue = true,
-	Flag = "NoFallSlowToggle",
-	Callback = function(value)
-		noFallSlowEnabled = value
-		if value and humanoid and not flying and not isUndergroundByAutoDistant and humanoid.WalkSpeed < baseWalkSpeed then
-			humanoid.WalkSpeed = baseWalkSpeed
-		end
-	end
-})
 
-Main:CreateToggle({
-	Name = "Auto Distant (Killer 1 - 100 Studs)",
-	CurrentValue = true,
-	Flag = "AutoDistantToggle",
-	Callback = function(value)
-		autoDistantEnabled = value
-	end
-})
-
-Main:CreateSlider({
-	Name = "Auto Distant Trigger Range",
-	Range = {1, 100},
-	Increment = 1,
-	Suffix = " studs",
-	CurrentValue = 30,
-	Flag = "AutoDistantRangeSlider",
-	Callback = function(value)
-		autoDistantMaxRange = math.clamp(value, autoDistantMinRange, 100)
-	end
-})
-
-Main:CreateSlider({
-	Name = "Auto Distant Drop Depth",
-	Range = {1, 15},
-	Increment = 0.5,
-	Suffix = " studs",
-	CurrentValue = 5.5,
-	Flag = "AutoDistantDropDepthSlider",
-	Callback = function(value)
-		autoDistantDropDepth = value
-	end
-})
-
-Main:CreateSlider({
-	Name = "Auto Distant Rise Offset",
-	Range = {1, 10},
-	Increment = 0.2,
-	Suffix = " studs",
-	CurrentValue = 3.2,
-	Flag = "AutoDistantRiseOffsetSlider",
-	Callback = function(value)
-		autoDistantRiseOffset = value
-	end
-})
 
 Main:CreateToggle({
 	Name = "Noclip",
@@ -1519,7 +1611,7 @@ local function updateESP()
 			if not h or h.Parent ~= char then
 				if h then h:Destroy() end
 				h = Instance.new("Highlight")
-				h.Name = "IzttNickTeamESP"
+				h.Name = "IZTeamESP"
 				h.Adornee = char
 				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 				h.FillTransparency = 0.65
@@ -1633,10 +1725,18 @@ local function parseRGB(text)
 end
 
 local function createESPControls(label, defaultColor, setter)
+	local defaultPreset = "Red"
+	for name, presetColor in pairs(ESPColorPresets) do
+		if presetColor == defaultColor then
+			defaultPreset = name
+			break
+		end
+	end
+
 	Visuals:CreateDropdown({
 		Name = label .. " Color Preset",
 		Options = {"Red", "Blue", "White", "Green", "Purple", "Yellow", "Cyan", "Orange", "Pink"},
-		CurrentOption = {"Red"},
+		CurrentOption = {defaultPreset},
 		MultipleOptions = false,
 		Flag = label .. "PresetDropdown",
 		Callback = function(preset)
@@ -1740,6 +1840,30 @@ Visuals:CreateToggle({
 createESPControls("Zombie", ZombieColor, function(c) ZombieColor = c end)
 
 Visuals:CreateToggle({
+	Name = "NPC Zombie ESP",
+	CurrentValue = true,
+	Flag = "EspNPCZombieToggle",
+	Callback = function(v) ESP.NPCZombie = v end
+})
+createESPControls("NPC Zombie", NPCZombieColor, function(c) NPCZombieColor = c end)
+
+Visuals:CreateToggle({
+	Name = "Zombie SPC ESP",
+	CurrentValue = true,
+	Flag = "EspZombieSPCToggle",
+	Callback = function(v) ESP.ZombieSPC = v end
+})
+createESPControls("Zombie SPC", ZombieSPCColor, function(c) ZombieSPCColor = c end)
+
+Visuals:CreateToggle({
+	Name = "Bear Trap ESP",
+	CurrentValue = true,
+	Flag = "EspBearTrapToggle",
+	Callback = function(v) ESP.BearTrap = v end
+})
+createESPControls("Bear Trap", BearTrapColor, function(c) BearTrapColor = c end)
+
+Visuals:CreateToggle({
 	Name = "Gate ESP (Green)",
 	CurrentValue = true,
 	Flag = "EspGateToggle",
@@ -1801,7 +1925,7 @@ Visuals:CreateSlider({
 -- CROSSHAIR TAB
 -- =====================================================================
 local GUI = Instance.new("ScreenGui")
-GUI.Name = "IzttNickCrosshair"
+GUI.Name = "IZCrosshair"
 GUI.ResetOnSpawn = false
 GUI.IgnoreGuiInset = true
 GUI.Parent = LP:WaitForChild("PlayerGui")
@@ -1892,12 +2016,7 @@ local spectateEnabled = false
 local dropOutMapDepth = 35
 local dropLoopEnabled = false
 local dropLoopConnection = nil
-local autoDropAllEnabled = false
-local autoDropAllConnection = nil
 
-local selectedGeneratorLabel = nil
-local generatorMap = {}
-local cycleGensRunning = false
 local skipCompletedGens = true
 
 local function getPlayerList()
@@ -1911,82 +2030,7 @@ local function getPlayerList()
 	return playerNames
 end
 
-local function getClosestIncompleteGenerator()
-	local currentRoot = getRoot()
-	if not currentRoot then return nil, nil, nil end
 
-	local bestGen = nil
-	local bestCF = nil
-	local bestDist = math.huge
-
-	for gen in pairs(Cached.Generators) do
-		if gen and gen.Parent then
-			if skipCompletedGens and isGeneratorCompleted(gen) then
-				continue
-			end
-			local cf = getObjectCFrame(gen)
-			if cf then
-				local dist = (cf.Position - currentRoot.Position).Magnitude
-				if dist < bestDist then
-					bestDist = dist
-					bestGen = gen
-					bestCF = cf
-				end
-			end
-		end
-	end
-
-	return bestGen, bestCF, bestDist
-end
-
-local function toggleCycleAllGenerators()
-	if cycleGensRunning then
-		cycleGensRunning = false
-		Notify("Generator TP", "Stopped cycling generators.", 2)
-		return
-	end
-
-	local gens = {}
-	local skippedCount = 0
-
-	for gen in pairs(Cached.Generators) do
-		if gen and gen.Parent then
-			if skipCompletedGens and isGeneratorCompleted(gen) then
-				skippedCount += 1
-			else
-				table.insert(gens, gen)
-			end
-		end
-	end
-
-	if #gens == 0 then
-		Notify("Generator TP", "No incomplete generators found to teleport to.", 3)
-		return
-	end
-
-	cycleGensRunning = true
-	Notify(
-		"Generator TP",
-		string.format("Cycling %d generator(s) (skipped %d at 100%%). Press %s or click again to stop.", #gens, skippedCount, tostring(keybinds.CycleAllGens.Name)),
-		3
-	)
-
-	task.spawn(function()
-		for i, gen in ipairs(gens) do
-			if not cycleGensRunning then break end
-			if skipCompletedGens and isGeneratorCompleted(gen) then
-				continue
-			end
-			local cf = getObjectCFrame(gen)
-			if cf then
-				teleportLocalToCFrame(cf, CFrame.new(0, 3.5, 4))
-				Notify("Generator TP", string.format("Generator %d / %d", i, #gens), 1.5)
-			end
-			task.wait(1.2)
-		end
-		cycleGensRunning = false
-	end)
-end
 
 TeleportTab:CreateSection("Player Teleport")
 local PlayerDropdown = TeleportTab:CreateDropdown({
@@ -2125,101 +2169,6 @@ TeleportTab:CreateToggle({
 	end
 })
 
-TeleportTab:CreateToggle({
-	Name = "Auto Drop All Players Out of Map",
-	CurrentValue = false,
-	Flag = "AutoDropAllPlayersToggle",
-	Callback = function(value)
-		autoDropAllEnabled = value
-		if autoDropAllConnection then
-			autoDropAllConnection:Disconnect()
-			autoDropAllConnection = nil
-		end
-		if autoDropAllEnabled then
-			autoDropAllConnection = RunService.Heartbeat:Connect(function()
-				if not autoDropAllEnabled then return end
-				for _, player in ipairs(Players:GetPlayers()) do
-					if player ~= LP then
-						local targetRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-						if targetRoot then
-							local dropPos = targetRoot.Position - Vector3.new(0, dropOutMapDepth, 0)
-							movePlayerCharacterTo(player, CFrame.new(dropPos))
-						end
-					end
-				end
-			end)
-		end
-	end
-})
-
-TeleportTab:CreateSection("Generator Teleport")
-local initialGens, initialGenMap = getGeneratorEntries()
-generatorMap = initialGenMap
-
-local GeneratorDropdown = TeleportTab:CreateDropdown({
-	Name = "Select Generator",
-	Options = initialGens,
-	CurrentOption = {initialGens[1]},
-	MultipleOptions = false,
-	Flag = "SelectGeneratorDropdown",
-	Callback = function(Option)
-		selectedGeneratorLabel = type(Option) == "table" and Option[1] or Option
-	end
-})
-
-TeleportTab:CreateButton({
-	Name = "Refresh Generators",
-	Callback = function()
-		local updatedList, updatedMap = getGeneratorEntries()
-		generatorMap = updatedMap
-		GeneratorDropdown:Refresh(updatedList)
-		Notify("Generators", "Updated generator list (" .. tostring(#updatedList) .. " entries).", 2)
-	end
-})
-
-TeleportTab:CreateButton({
-	Name = "Teleport to Selected Generator",
-	Callback = function()
-		local updatedList, updatedMap = getGeneratorEntries()
-		generatorMap = updatedMap
-		local genObj = selectedGeneratorLabel and generatorMap[selectedGeneratorLabel]
-		if not genObj and #updatedList > 0 and updatedList[1] ~= "No Generators Found" then
-			genObj = generatorMap[updatedList[1]]
-		end
-		local cf = getObjectCFrame(genObj)
-		if cf and teleportLocalToCFrame(cf, CFrame.new(0, 3.5, 4)) then
-			Notify("Generator TP", "Teleported to selected generator.", 2)
-		else
-			Notify("Generator TP Error", "Could not find generator position.", 3)
-		end
-	end
-})
-
-TeleportTab:CreateButton({
-	Name = "TP to Closest Incomplete Generator",
-	Callback = function()
-		local _, bestCF, bestDist = getClosestIncompleteGenerator()
-		if bestCF and teleportLocalToCFrame(bestCF, CFrame.new(0, 3.5, 4)) then
-			Notify("Generator TP", string.format("Teleported to closest gen (%d studs).", math.floor(bestDist)), 2.5)
-		else
-			Notify("Generator TP", "No incomplete generators found nearby.", 3)
-		end
-	end
-})
-
-TeleportTab:CreateToggle({
-	Name = "Skip 100% Repaired Generators",
-	CurrentValue = true,
-	Flag = "SkipCompletedGensToggle",
-	Callback = function(value)
-		skipCompletedGens = value
-	end
-})
-
-TeleportTab:CreateButton({
-	Name = "TP Through All Generators",
-	Callback = toggleCycleAllGenerators
-})
 
 TeleportTab:CreateSection("Server Utilities")
 TeleportTab:CreateToggle({
@@ -2380,35 +2329,6 @@ KeybindTab:CreateButton({
 	end
 })
 
-KeybindTab:CreateButton({
-	Name = "Change Closest Gen Key (Current: " .. tostring(keybinds.ClosestGen.Name) .. ")",
-	Callback = function()
-		Notify("Keybind Listener", "Press any key now...", 2)
-		local conn
-		conn = UIS.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Keyboard then
-				keybinds.ClosestGen = input.KeyCode
-				Notify("Keybind Bound", "Closest Gen TP is now bound to " .. tostring(input.KeyCode.Name), 3)
-				conn:Disconnect()
-			end
-		end)
-	end
-})
-
-KeybindTab:CreateButton({
-	Name = "Change Cycle All Gens Key (Current: " .. tostring(keybinds.CycleAllGens.Name) .. ")",
-	Callback = function()
-		Notify("Keybind Listener", "Press any key now...", 2)
-		local conn
-		conn = UIS.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Keyboard then
-				keybinds.CycleAllGens = input.KeyCode
-				Notify("Keybind Bound", "Cycle All Gens is now bound to " .. tostring(input.KeyCode.Name), 3)
-				conn:Disconnect()
-			end
-		end)
-	end
-})
 
 -- =====================================================================
 -- GLOBAL KEYBIND & MOUSE HANDLERS
@@ -2419,15 +2339,6 @@ UIS.InputBegan:Connect(function(input, processed)
 		setFly(not flying)
 	elseif input.KeyCode == keybinds.Noclip then
 		noclipEnabled = not noclipEnabled
-	elseif input.KeyCode == keybinds.ClosestGen then
-		local _, bestCF, bestDist = getClosestIncompleteGenerator()
-		if bestCF and teleportLocalToCFrame(bestCF, CFrame.new(0, 3.5, 4)) then
-			Notify("Generator TP", string.format("Teleported to closest gen (%d studs).", math.floor(bestDist)), 2)
-		else
-			Notify("Generator TP", "No incomplete generators found nearby.", 3)
-		end
-	elseif input.KeyCode == keybinds.CycleAllGens then
-		toggleCycleAllGenerators()
 	elseif input.KeyCode == Enum.KeyCode.P then
 		setFullbright(not fullbrightEnabled)
 		if fullbrightToggle then fullbrightToggle:Set(fullbrightEnabled) end
@@ -2443,4 +2354,4 @@ UIS.InputEnded:Connect(function(input)
 	end
 end)
 
-Notify("IzttNick Hub Loaded", "Rayfield UI ready! K = Hub, Y = FOV, P = Fullbright, Q = Closest Gen, G = Cycle Gens.", 4)
+Notify("IZ Loaded", "Rayfield UI ready! K = Hub, Y = FOV, P = Fullbright.", 4)
